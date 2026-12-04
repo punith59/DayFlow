@@ -1,4 +1,4 @@
-const CACHE_NAME = "dayflow-cache-v56";
+const CACHE_NAME = "dayflow-cache-v57";
 const SCOPE_URL = new URL(self.registration.scope);
 
 const PRECACHE_URLS = [
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   "./js/unfinished.js",
   "./js/session.js",
   "./js/textfield.js",
+  "./js/haptics.js",
   "./js/components/unfinishedSheet.js",
   "./js/components/noteCards.js",
   "./js/components/noteSheet.js",

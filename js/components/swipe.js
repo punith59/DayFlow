@@ -1,3 +1,5 @@
+import { haptic } from "../haptics.js";
+
 /**
  * Attaches tap / horizontal-swipe / long-press gestures to a card element,
  * using Pointer Events so it works with touch AND mouse (desktop-friendly).
@@ -20,6 +22,7 @@ export function attachCardGestures(el, {
   let moved = false;
   let longPressTimer = null;
   let longPressFired = false;
+  let pastThreshold = false;
 
   function clearLongPressTimer() {
     if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
@@ -30,6 +33,8 @@ export function attachCardGestures(el, {
     dragging = true;
     moved = false;
     longPressFired = false;
+    pastThreshold = false;
+    el.classList.add("pressed"); // instant touch feedback (cleared as soon as it turns into a drag)
     startX = e.clientX;
     startY = e.clientY;
     currentX = 0;
@@ -39,6 +44,8 @@ export function attachCardGestures(el, {
       longPressTimer = setTimeout(() => {
         if (!moved) {
           longPressFired = true;
+          el.classList.remove("pressed");
+          haptic(12);
           onLongPress();
         }
       }, longPressMs);
@@ -51,11 +58,18 @@ export function attachCardGestures(el, {
     const dy = e.clientY - startY;
     if (!moved && (Math.abs(dx) > moveTolerance || Math.abs(dy) > moveTolerance)) {
       moved = true;
+      el.classList.remove("pressed");
       clearLongPressTimer();
     }
     currentX = dx;
     if (enableDrag) {
-      const clamped = Math.max(-max, Math.min(max, currentX));
+      // A little resistance past the threshold, and a tick when the swipe becomes "enough".
+      const over = Math.abs(currentX) - threshold;
+      const eased = over > 0 ? Math.sign(currentX) * (threshold + over * 0.55) : currentX;
+      const clamped = Math.max(-max, Math.min(max, eased));
+      const now = Math.abs(currentX) > threshold && (onSwipeRight || onSwipeLeft) && (currentX > 0 ? !!onSwipeRight : !!onSwipeLeft);
+      if (now && !pastThreshold) haptic(7);
+      pastThreshold = now;
       el.style.transform = `translateX(${clamped}px)`;
       if (onDrag) onDrag(clamped);
     }
@@ -67,7 +81,7 @@ export function attachCardGestures(el, {
     if (!dragging) return;
     dragging = false;
     clearLongPressTimer();
-    el.classList.remove("swipe-dragging");
+    el.classList.remove("swipe-dragging", "pressed");
     if (enableDrag) {
       el.style.transform = "";
       if (onDrag) onDrag(0);
@@ -79,15 +93,15 @@ export function attachCardGestures(el, {
     if (!dragging) return;
     dragging = false;
     clearLongPressTimer();
-    el.classList.remove("swipe-dragging");
+    el.classList.remove("swipe-dragging", "pressed");
     const clamped = Math.max(-max, Math.min(max, currentX));
     if (enableDrag) {
       el.style.transform = "";
       if (onDrag) onDrag(0);
     }
     if (longPressFired) { currentX = 0; return; } // already handled — don't also fire tap/swipe
-    if (enableDrag && clamped > threshold) { if (onSwipeRight) onSwipeRight(); }
-    else if (enableDrag && clamped < -threshold) { if (onSwipeLeft) onSwipeLeft(); }
+    if (enableDrag && currentX > threshold) { if (onSwipeRight) { haptic(10); onSwipeRight(); } }
+    else if (enableDrag && currentX < -threshold) { if (onSwipeLeft) { haptic(10); onSwipeLeft(); } }
     else if (!moved) { if (onTap) onTap(); }
     currentX = 0;
   }

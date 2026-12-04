@@ -1593,10 +1593,8 @@ body.np-open .fab, body.np-open .nav-bar-wrap { visibility: hidden; }
   @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes rise-in { from { transform: translateY(8px); } to { transform: none; } }
   /* The cover is hidden by a soft mask that slides down the screen, so the page is revealed from the top to the bottom. */
-  @keyframes veil-wipe {
-    from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
-    to { -webkit-mask-position: 0 0%; mask-position: 0 0%; }
-  }
+  @keyframes veil-down { from { transform: translateY(-66.667%); } to { transform: translateY(0); } }
+  @keyframes veil-up { from { transform: translateY(0); } to { transform: translateY(-200%); } }
   @keyframes sheet-up { from { transform: translateY(26px); } to { transform: none; } }
   @keyframes sheet-pop { from { transform: translate(-50%, -47%); } to { transform: translate(-50%, -50%); } }
   @keyframes cp-up { from { transform: translateX(-50%) translateY(26px); } to { transform: translateX(-50%); } }
@@ -1612,12 +1610,16 @@ body.np-open .fab, body.np-open .nav-bar-wrap { visibility: hidden; }
   .view.view-enter > :nth-child(5) { animation-delay: .16s; }
   .view.view-enter > :nth-child(6) { animation-delay: .2s; }
   .view.view-enter > :nth-child(n+7) { animation-delay: .24s; }
-  #app.view-entering::after { content: ""; position: fixed; inset: 0; z-index: 19; pointer-events: none;
-    background: linear-gradient(180deg, rgba(2,8,7,0.28) 0%, rgba(2,8,7,0.12) 40%, rgba(2,8,7,0.4) 100%), var(--bg-photo) center / cover no-repeat;
+  /* The cover is a 3x-tall soft mask that slides down (transform only, so it runs on the GPU and never repaints);
+     the photo inside slides up by the same amount, so it stays exactly where the real background is. */
+  #veil { display: none; position: fixed; inset: 0; z-index: 19; overflow: hidden; pointer-events: none; contain: strict; }
+  #app.view-entering #veil { display: block; }
+  #veil .vm { position: absolute; left: 0; top: 0; width: 100%; height: 300%; will-change: transform;
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 33.3%, #000 66.6%, #000 100%); mask-image: linear-gradient(180deg, transparent 0%, transparent 33.3%, #000 66.6%, #000 100%);
-    -webkit-mask-size: 100% 300%; mask-size: 100% 300%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-    -webkit-mask-position: 0 100%; mask-position: 0 100%;
-    animation: veil-wipe .55s cubic-bezier(.3,.6,.4,1) forwards; }
+    animation: veil-down .55s cubic-bezier(.3,.6,.4,1) forwards; }
+  #veil .vp { position: absolute; left: 0; top: 66.667%; width: 100%; height: 33.333%; will-change: transform;
+    background: linear-gradient(180deg, rgba(2,8,7,0.28) 0%, rgba(2,8,7,0.12) 40%, rgba(2,8,7,0.4) 100%), var(--bg-photo) center / cover no-repeat;
+    animation: veil-up .55s cubic-bezier(.3,.6,.4,1) forwards; }
   .view.view-enter .goal-bar i { transform-origin: left center; animation: bar-grow .6s .1s cubic-bezier(.2,.7,.3,1) backwards; }
 
   /* Sheets, menus and the note page */
@@ -1719,3 +1721,38 @@ body.np-open .fab, body.np-open .nav-bar-wrap { visibility: hidden; }
 
 /* Note page: if the keyboard is a few pixels shorter than the page for a moment, show the tool bar's own dark colour, not the wallpaper behind it. */
 .np::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 160px; background: #020608; pointer-events: none; }
+
+/* ===== v57 — feels like an app ===== */
+/* Nothing on a phone app selects or zooms by accident. Text boxes and the note editor are the exceptions. */
+html { overscroll-behavior: none; touch-action: manipulation; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tx, .tx *, input, textarea, [contenteditable], [contenteditable] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img, svg, a { -webkit-user-drag: none; }
+
+/* Windows: a grab handle on phones, dragged down to close; they follow the real screen height when the browser bar moves. */
+.sheet-grab { display: none; }
+@media (max-width: 559px) {
+  .sheet-grab { display: block; position: relative; height: 24px; margin: -18px -20px -6px; touch-action: none; }
+  .sheet-grab::after { content: ""; position: absolute; left: 50%; top: 8px; width: 38px; height: 4px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,0.28); }
+  .sheet .sheet-title { touch-action: none; }
+}
+.sheet.sheet-ghost, .sheet-backdrop.sheet-backdrop-ghost { animation: none !important; will-change: transform, opacity; }
+@supports (height: 1dvh) {
+  .sheet { max-height: 88dvh; }
+  @media (min-width: 560px) { .sheet { max-height: 84dvh; } }
+}
+/* Blur inside a blurred window does nothing you can see, but costs the phone's graphics chip every frame. */
+.sheet .btn, .sheet .field input, .sheet .field select, .sheet .field textarea, .sheet .tx { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Touch feedback: the moment a finger lands, the thing under it answers. */
+.timeline-row.item-card { transition: transform 0.2s ease, background-color 0.16s ease; }
+.timeline-row.item-card.pressed { background-color: rgb(18, 38, 31); transition-duration: 0.2s, 0.04s; }
+.timeline-row.item-card.swipe-dragging { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .gn-row, .nb-card, .nt-card, .pl-item, .rs-pill, .tb-row, .wipe-opt, .gd-row, .rail-block-head, .icon-btn, .day-nav-arrow, .view-toggle-btn, .dp-cell, .cal-cell, .tb-day, .tb-back, .swatch-add { transition: transform 0.14s ease, background-color 0.14s ease; }
+  .gn-row:active, .nb-card:active, .nt-card:active, .pl-item:active, .tb-row:active, .wipe-opt:active, .gd-row:active { transform: scale(0.985); }
+  .rail-block-head:active { transform: scale(0.992); }
+  .rs-pill:active, .icon-btn:active, .day-nav-arrow:active, .view-toggle-btn:active, .tb-back:active, .swatch-add:active { transform: scale(0.92); }
+  .dp-cell:active, .cal-cell:active, .tb-day:active { transform: scale(0.93); }
+  .more-switch i { transition: transform 0.2s cubic-bezier(.3,1.4,.5,1); }
+}

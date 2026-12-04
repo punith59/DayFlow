@@ -6,6 +6,7 @@ import { APP_VERSION } from "../version.js";
 import { openSheet, closeSheet, wireSheetClose } from "../components/sheet.js";
 import { showToast } from "../components/toast.js";
 import { resumeEnabled, forgetSession } from "../session.js";
+import { hapticsEnabled, haptic } from "../haptics.js";
 
 let moreView = "home"; // "home" | "blocks" | "palette" | "backup"
 
@@ -54,6 +55,7 @@ export function renderMore(container) {
   const saved = store.getPalette().length;
   const hist = store.getColorHistory().length;
   const resumeOn = resumeEnabled();
+  const hapticsOn = hapticsEnabled();
   const lastIso = store.getMeta().lastExportAt;
   const lastD = lastIso ? new Date(lastIso) : null;
   const lastBackup = lastD && !isNaN(lastD) ? lastD.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -91,6 +93,14 @@ export function renderMore(container) {
       </span>
       <span class="more-switch ${resumeOn ? "on" : ""}" aria-hidden="true"><i></i></span>
     </button>
+    <button class="more-card" data-haptics="1" role="switch" aria-checked="${hapticsOn}">
+      <span class="more-ico">≈</span>
+      <span class="more-main">
+        <span class="more-title">Haptic feedback</span>
+        <span class="more-sub">${hapticsOn ? "On — a tiny tick on swipes, long-press and closing windows (Android phones)" : "Off — no vibration"}</span>
+      </span>
+      <span class="more-switch ${hapticsOn ? "on" : ""}" aria-hidden="true"><i></i></span>
+    </button>
     ${isInstalledApp() ? "" : `<button class="more-card" data-install="1">
       <span class="more-ico">⤓</span>
       <span class="more-main">
@@ -105,6 +115,11 @@ export function renderMore(container) {
     store.saveSettings({ ...store.getSettings(), resume: !resumeOn });
     if (resumeOn) forgetSession(); // switching off also forgets anything already remembered
     renderMore(container);
+  });
+  container.querySelector("[data-haptics]").addEventListener("click", () => {
+    store.saveSettings({ ...store.getSettings(), haptics: !hapticsOn });
+    renderMore(container);
+    if (!hapticsOn) haptic(10); // confirm it works
   });
   const inst = container.querySelector("[data-install]");
   if (inst) inst.addEventListener("click", installApp);

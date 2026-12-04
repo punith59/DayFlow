@@ -12,6 +12,7 @@ import { renderDiary, diaryFabAction, getDiaryState, setDiaryState } from "./scr
 import { renderGoals, goalsFabAction, getGoalsState, setGoalsState } from "./screens/goals.js";
 import { renderMore } from "./screens/more.js";
 import { startTextFieldGuard } from "./textfield.js";
+import { haptic } from "./haptics.js";
 
 const SCREENS = [
   { id: "today", label: "Today", icon: "○", render: renderToday },
@@ -20,6 +21,25 @@ const SCREENS = [
   { id: "goals", label: "Goals", icon: "◎", render: renderGoals },
   { id: "more", label: "More", icon: "⋯", render: renderMore },
 ];
+
+// On a touchscreen a tap leaves the :hover look stuck on whatever you last touched, which no phone app does. Drop those rules there.
+function dropStickyHover() {
+  if (!window.matchMedia("(hover: none)").matches) return;
+  const strip = (rules) => {
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const r = rules[i];
+      if (r.cssRules && !r.selectorText) { strip(r.cssRules); continue; }
+      if (!r.selectorText || r.selectorText.indexOf(":hover") < 0) continue;
+      const keep = r.selectorText.split(",").map((x) => x.trim()).filter((x) => x.indexOf(":hover") < 0);
+      try {
+        if (keep.length) r.selectorText = keep.join(", ");
+        else (r.parentRule || r.parentStyleSheet).deleteRule(i);
+      } catch (e) { /* leave it */ }
+    }
+  };
+  for (const sh of Array.from(document.styleSheets)) { try { strip(sh.cssRules); } catch (e) { /* cross-origin sheet */ } }
+}
+dropStickyHover();
 
 const view = document.getElementById("view");
 const navBar = document.getElementById("nav-bar");
@@ -35,7 +55,16 @@ function navItemHtml(screen, active) {
 function renderNav(activeId) {
   navBar.innerHTML = SCREENS.map((s) => navItemHtml(s, s.id === activeId)).join("");
   navBar.querySelectorAll("[data-nav]").forEach((el) => {
-    el.addEventListener("click", () => navigate(el.getAttribute("data-nav")));
+    el.addEventListener("click", () => {
+      const id = el.getAttribute("data-nav");
+      if (id === currentRoute().screen) {
+        // Tapping the tab you're on scrolls back to the top, like a native tab bar.
+        if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        return;
+      }
+      haptic(5);
+      navigate(id);
+    });
   });
 }
 

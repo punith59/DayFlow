@@ -1,5 +1,12 @@
 # DayFlow changelog
 
+## v57 — Feels like an app
+- **Windows close the way they open.** Every window (forms, menus, pickers) now slides down and fades out instead of vanishing. On a phone, pull one down by its top edge or title to close it (a small grab handle shows there). The back button / back swipe closes the open window instead of leaving the screen.
+- **Touch answers instantly.** Cards and rows react the moment a finger lands (timeline cards brighten, lists and buttons dip slightly). Tapping the tab you are already on scrolls to the top. Sticky "hover" highlights left behind after a tap on touchscreens are gone.
+- **Swipes have weight.** Past the swipe point the card resists a little, and on Android phones a tiny tick marks the moment it becomes "enough", when you complete/skip, and on long-press. More → **Haptic feedback** turns this off.
+- **Smoother tab change.** The cover that wipes down when you change tab now moves with transforms only (same look), so the phone's graphics chip does it instead of repainting the whole screen every frame.
+- **Fewer web-page tells.** Text no longer selects by accident outside text boxes and the note editor, double-tap zoom is off, and windows follow the real screen height. Blur inside already-blurred windows was removed (not visible, saves work).
+
 ## v56 — Note page no longer twitches on a new line
 - While a note is open, the browser now resizes the page itself for the keyboard (a viewport setting that is switched back when you leave the note). Before, the page was positioned over a sliding window that Chrome nudged a few pixels when the caret moved, so the header and tool bar twitched for a frame.
 
