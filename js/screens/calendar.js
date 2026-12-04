@@ -1,4 +1,5 @@
 import { store } from "../store.js";
+import { innerView } from "../nav.js";
 import { dayNavHtml, wireDayNav } from "../components/dayNav.js";
 import { blockSegmentsOn, segmentTimeLabel } from "../timeblocks.js";
 import { navigate } from "../router.js";
@@ -47,6 +48,7 @@ function calPlannedMins(t) {
 
 export function renderCalendar(container) {
   calContainer = container;
+  innerView(!!calDay, calCloseDay); // the phone's back gesture closes the day and returns to the month
   if (calDay) { renderCalendarDay(container); return; }
   const first = keyToDate(calViewMonth);
   const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();

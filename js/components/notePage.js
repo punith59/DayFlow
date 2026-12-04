@@ -8,6 +8,7 @@ import { allNotebooks, noteNotebookId, DEFAULT_NOTEBOOK_ID, GOALS_NOTEBOOK_ID } 
 import { goalById, goalList } from "../goals.js";
 import { sanitizeHtml, htmlFromPlain, plainFromHtml } from "../richtext.js";
 import { openSheet, closeSheet, wireSheetClose, notifyChanged } from "./sheet.js";
+import { claim, release } from "../nav.js";
 import { showUndoToast, showToast } from "./toast.js";
 
 const TEXT_COLOURS = ["#EDEDE7", "#E2645A", "#E3854F", "#E6C24A", "#34C77B", "#4FB8D6", "#7C8CF0", "#C77DDB"];
@@ -738,7 +739,7 @@ export function openNotePage(existing = null, presetNotebookId = DEFAULT_NOTEBOO
     if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }
     clearTimeout(settleTimer);
     if (vpMeta && vpOriginal) vpMeta.setAttribute("content", vpOriginal);
-    window.removeEventListener("popstate", onPop);
+    release(histEntry);
     document.removeEventListener("visibilitychange", onHide);
     window.removeEventListener("pagehide", onHide);
     root.remove();
@@ -749,19 +750,16 @@ export function openNotePage(existing = null, presetNotebookId = DEFAULT_NOTEBOO
   }
   function finish() {
     save(true);
-    // Remove the history entry we added so the phone's back button isn't left one step behind.
-    if (history.state && history.state.notePage) { window.removeEventListener("popstate", onPop); history.back(); }
-    close();
+    close(); // also gives back the history entry we added (js/nav.js)
   }
   // The phone's own back gesture saves and closes the page instead of leaving the app.
-  function onPop() { save(true); window.removeEventListener("popstate", onPop); close(); }
-  try { history.pushState({ notePage: 1 }, "", location.href); window.addEventListener("popstate", onPop); } catch (e) { /* no history API */ }
+  const histEntry = claim("note", () => { save(true); close(); });
 
   // Saved the moment the app goes to the background, so nothing typed is lost if the phone then closes it.
   const onHide = () => { if (document.visibilityState === "hidden") save(false); };
   document.addEventListener("visibilitychange", onHide);
   window.addEventListener("pagehide", onHide);
-  openPage = { close: finish, state: () => { save(false); return noteId ? { id: noteId } : null; } };
+  openPage = { close: finish, state: () => { save(false); const sc = document.getElementById("np-scroll"); return noteId ? { id: noteId, sc: sc ? Math.round(sc.scrollTop) : 0 } : null; } };
   if (!existing) titleEl.focus();
 }
 

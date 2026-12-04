@@ -3,6 +3,12 @@
 // within 30 minutes. It can be switched off in More ("Reopen where I left off").
 // Kept under its own keys (not part of backups) and cleared whenever the form is saved or closed.
 import { store } from "./store.js";
+import { currentRoute, onRouteChange, setRoute } from "./router.js";
+
+// index.html decides this before anything is drawn: "fresh" = the app was just opened (first open, or opened again after being
+// cleared from recent apps); "resume" = the phone reloaded it while it sat in the background, so it comes back exactly as it was.
+export const LAUNCH = document.documentElement.getAttribute("data-launch") || "fresh";
+let restoredScroll = 0;
 
 const UI_KEY = "dfui";
 const DRAFT_KEY = "dfdraft";
@@ -37,20 +43,24 @@ export function saveUi() {
   Object.entries(providers).forEach(([k, p]) => { try { views[k] = p.get(); } catch (e) { /* skip */ } });
   let note = null;
   try { note = noteProvider ? noteProvider() : null; } catch (e) { /* skip */ }
-  writeKey(UI_KEY, { t: Date.now(), route: window.location.hash, views, note });
+  writeKey(UI_KEY, { t: Date.now(), route: `#/${currentRoute().screen}`, views, note, sc: Math.round(window.scrollY) });
 }
 
 /** Before the first screen is drawn: puts back tab + view state. Returns the saved note state (if any) for later. */
 export function restoreUiEarly() {
-  if (!resumeEnabled()) { forgetSession(); return null; }
+  if (!resumeEnabled() || LAUNCH === "fresh") { forgetSession(); return null; }
   const st = readKey(UI_KEY, UI_TTL);
   if (!st) return null;
   Object.entries(st.views || {}).forEach(([k, v]) => { try { if (providers[k]) providers[k].set(v); } catch (e) { /* skip */ } });
-  if (!window.location.hash && st.route && /^#\/?(today|calendar|diary|goals|more)/.test(st.route)) {
-    try { history.replaceState(history.state, "", st.route); } catch (e) { window.location.hash = st.route; }
+  if (st.route && /^#\/?(today|calendar|diary|goals|more)/.test(st.route)) {
+    setRoute(st.route);
   }
+  restoredScroll = Number(st.sc) || 0;
   return st.note || null;
 }
+
+/** How far down the screen was scrolled when the app was left (applied once, after the screen is drawn). */
+export function takeScroll() { const y = restoredScroll; restoredScroll = 0; return y; }
 
 // ---- unsaved forms ----
 /** Call just before openSheet() in a form that should survive being backgrounded. */
@@ -71,7 +81,7 @@ function collect(sheetEl) {
     const s = g.querySelector(".swatch.selected");
     if (s) swatches[g.id] = s.getAttribute("data-color");
   });
-  return { fields, swatches };
+  return { fields, swatches, sc: Math.round(sheetEl.scrollTop) };
 }
 
 let saveTimer = null;
@@ -106,6 +116,7 @@ export function applyDraft(draft) {
     const sw = [...sh.querySelectorAll(`#${CSS.escape(gid)} .swatch`)].find((s) => s.getAttribute("data-color") === color);
     if (sw) sw.click();
   });
+  if (draft.sc) sh.scrollTop = draft.sc;
 }
 
 export function startSession() {
@@ -114,5 +125,5 @@ export function startSession() {
   const flush = () => { saveUi(); saveDraft(); };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   window.addEventListener("pagehide", flush);
-  window.addEventListener("hashchange", saveUi);
+  onRouteChange(() => saveUi());
 }

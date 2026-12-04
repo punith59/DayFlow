@@ -1,6 +1,7 @@
 import { hardenTextFields } from "../textfield.js";
 import { sheetOpened, clearDraft } from "../session.js";
 import { haptic } from "../haptics.js";
+import { claim, release } from "../nav.js";
 
 const backdrop = document.getElementById("sheet-backdrop");
 export const sheet = document.getElementById("sheet");
@@ -9,30 +10,8 @@ const MOBILE = "(max-width: 559px)";
 const isOpen = () => !sheet.classList.contains("hidden");
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---- Android back button / back swipe closes the open window instead of leaving the screen ----
-let pushed = false;   // we added one history entry for the open window
-let swallow = false;  // the next popstate is our own cleanup
-
-function pushEntry() {
-  if (pushed) return;
-  if (document.querySelector(".np")) return; // the note page manages its own back step
-  try { history.pushState({ dfSheet: 1 }, "", location.href); pushed = true; } catch (e) { /* no history API */ }
-}
-function dropEntry() {
-  if (!pushed) return;
-  // Wait a tick: if another window opens straight away (closeSheet(); openSheet(...)) the entry is reused.
-  setTimeout(() => {
-    if (!pushed || isOpen()) return;
-    pushed = false;
-    if (document.querySelector(".np")) return; // a note page opened meanwhile: leave its history alone
-    swallow = true;
-    try { history.back(); } catch (e) { swallow = false; }
-  }, 0);
-}
-window.addEventListener("popstate", () => {
-  if (swallow) { swallow = false; return; }
-  if (pushed) { pushed = false; if (isOpen()) doClose(0); }
-});
+// ---- Android back button / back swipe closes the open window (js/nav.js keeps the history entry) ----
+let entry = null;
 
 backdrop.addEventListener("click", () => closeSheet());
 
@@ -45,7 +24,7 @@ export function openSheet(html) {
   sheet.insertAdjacentHTML("afterbegin", `<div class="sheet-grab" aria-hidden="true"></div>`);
   hardenTextFields(sheet);
   sheetOpened();
-  pushEntry();
+  if (!entry || entry.stale) entry = claim("sheet", () => { entry = null; doClose(0); });
   sheet.style.transform = "";
   sheet.style.transition = "";
   backdrop.style.opacity = "";
@@ -109,7 +88,7 @@ function doClose(dragY) {
   sheet.style.transform = "";
   sheet.style.transition = "";
   backdrop.style.opacity = "";
-  dropEntry();
+  if (entry) release(entry);
 }
 
 export function closeSheet() { doClose(0); }

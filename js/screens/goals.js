@@ -2,6 +2,7 @@
 // optionally with targets (milestones, time to log, a date — any mix). It only reads what you've entered — it never
 // schedules, suggests or nags, and a target is never flagged as missed.
 import { store } from "../store.js";
+import { innerView } from "../nav.js";
 import { escapeHtml, dateKey, formatDurationMins, TYPE_EMOJI } from "../utils.js";
 import {
   goalList, goalById, goalStats, goalReadout, goalRows, goalRowIsAhead,
@@ -312,6 +313,7 @@ function glRenderDetail(container, g) {
 export function renderGoals(container) {
   const g = glView ? goalById(glView) : null;
   if (glView && !g) glView = null; // the goal is gone (deleted, or replaced by a restore)
+  innerView(!!g, () => { glView = null; renderGoals(container); window.scrollTo(0, 0); }); // back leaves the goal's page
   if (g) glRenderDetail(container, g);
   else glRenderList(container);
 }

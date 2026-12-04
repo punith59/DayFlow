@@ -1756,3 +1756,6 @@ img, svg, a { -webkit-user-drag: none; }
   .dp-cell:active, .cal-cell:active, .tb-day:active { transform: scale(0.93); }
   .more-switch i { transition: transform 0.2s cubic-bezier(.3,1.4,.5,1); }
 }
+
+/* v58: coming back from the background shows no loading screen at all */
+html[data-launch="resume"] #splash { display: none; }

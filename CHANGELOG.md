@@ -1,5 +1,12 @@
 # DayFlow changelog
 
+## v58 — Opens exactly where you left it
+- **No loading screen on a return.** The logo screen now shows only on a fresh open: the first open, or opening again after you cleared the app from recent apps. When the phone merely reloaded the app from the background it comes back at once, with no splash and no entrance animation.
+- **Exact point.** The note or half-filled form you had open is put back before the first screen is drawn (not 0.35 s later), and the scroll position is restored for the screen, the note and the form. The 30-minute window and the "Reopen where I left off" switch are unchanged. After clearing the app from recent apps it opens on Today as before.
+- **Opens from the saved copy.** The app page is shown from the phone's saved copy straight away instead of waiting for the network. New versions install in the background and appear from the next open (the reopen-twice step in UPDATE-README stays).
+- **Back gesture fixed.** Changing tab no longer adds a step to the phone's history, so swiping back no longer hops to the previous tab. Only what you open inside a tab can be backed out of: a day in Calendar, a goal in Goals or in Diary, a section in More, a note, a window. With none of those open, back leaves the app. Tabs change only when tapped.
+- **More starts on its main list.** Leaving More and coming back always shows the main list, not the section you had open.
+
 ## v57 — Feels like an app
 - **Windows close the way they open.** Every window (forms, menus, pickers) now slides down and fades out instead of vanishing. On a phone, pull one down by its top edge or title to close it (a small grab handle shows there). The back button / back swipe closes the open window instead of leaving the screen.
 - **Touch answers instantly.** Cards and rows react the moment a finger lands (timeline cards brighten, lists and buttons dip slightly). Tapping the tab you are already on scrolls to the top. Sticky "hover" highlights left behind after a tap on touchscreens are gone.

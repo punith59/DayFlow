@@ -1,4 +1,4 @@
-const CACHE_NAME = "dayflow-cache-v57";
+const CACHE_NAME = "dayflow-cache-v58";
 const SCOPE_URL = new URL(self.registration.scope);
 
 const PRECACHE_URLS = [
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   "./js/unfinished.js",
   "./js/session.js",
   "./js/textfield.js",
+  "./js/nav.js",
   "./js/haptics.js",
   "./js/components/unfinishedSheet.js",
   "./js/components/noteCards.js",
@@ -76,7 +77,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Network-first for navigation requests (so updates are picked up), cache-first for assets.
+// Cache-first for the app page and its files; a new version installs in the background and is used from the next open.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -84,14 +85,11 @@ self.addEventListener("fetch", (event) => {
   if (new URL(req.url).origin !== self.location.origin) return;
 
   if (req.mode === "navigate") {
+    // The saved page is shown at once (no waiting on the network). New versions arrive through the service worker update itself.
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match(req).then((res) => res || caches.match(new URL("./index.html", SCOPE_URL).toString())))
+      caches.match(req, { ignoreSearch: true })
+        .then((res) => res || caches.match(new URL("./index.html", SCOPE_URL).toString()))
+        .then((res) => res || fetch(req))
     );
     return;
   }

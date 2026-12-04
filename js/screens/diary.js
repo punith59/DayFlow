@@ -2,6 +2,7 @@
 // then your own). A small button at the left of the chips opens the notebooks overview, where every notebook
 // can be edited. Notes are grouped by day (newest first); tap one to open the note page.
 import { prettyDate, escapeHtml } from "../utils.js";
+import { innerView } from "../nav.js";
 import { allNotebooks, notebookById, notesByDay, noteTitle, noteNotebookId, DEFAULT_NOTEBOOK_ID, GOALS_NOTEBOOK_ID, notesForGoal, groupByDay } from "../notebooks.js";
 import { goalList, goalById } from "../goals.js";
 import { openSheet, closeSheet, wireSheetClose } from "../components/sheet.js";
@@ -63,6 +64,7 @@ export function renderDiary(container) {
   const inGoals = dvFilter === GOALS_NOTEBOOK_ID;
   const goal = inGoals && dvGoal ? goalById(dvGoal) : null;
   const goalsTotal = inGoals && !goal ? goalList().length : 0;
+  innerView(!!goal, () => { dvGoal = null; renderDiary(container); window.scrollTo(0, 0); }); // back leaves the goal's notes
 
   container.innerHTML = `
     <h1 class="page-date">Diary</h1>

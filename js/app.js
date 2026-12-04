@@ -4,13 +4,13 @@ import { openAddMenu } from "./modal.js";
 import { openCreateMenu, openTaskComposer, openEventComposer, openDeadlineComposer } from "./forms.js";
 import { openGoalComposer } from "./components/goalSheet.js";
 import { openNotePage, notePageState } from "./components/notePage.js";
-import { registerViewState, registerNoteState, restoreUiEarly, startSession, takeDraft, applyDraft } from "./session.js";
+import { registerViewState, registerNoteState, restoreUiEarly, startSession, takeDraft, applyDraft, takeScroll, LAUNCH } from "./session.js";
 import { renderToday, getTodaySelectedDate, setTodaySelectedDate, getTodayCreatePresetDate } from "./screens/today.js";
 import { getCalendarCreatePresetDate, getCalendarState, setCalendarState } from "./screens/calendar.js";
 import { renderCalendar } from "./screens/calendar.js";
 import { renderDiary, diaryFabAction, getDiaryState, setDiaryState } from "./screens/diary.js";
 import { renderGoals, goalsFabAction, getGoalsState, setGoalsState } from "./screens/goals.js";
-import { renderMore } from "./screens/more.js";
+import { renderMore, resetMore } from "./screens/more.js";
 import { startTextFieldGuard } from "./textfield.js";
 import { haptic } from "./haptics.js";
 
@@ -69,10 +69,17 @@ function renderNav(activeId) {
 }
 
 let viewEnterTimer = null;
+let firstDraw = true;
+let shownScreen = null;
 
 // animate: a gentle fade-in when you move to another tab (never when a screen just refreshes in place).
 function renderScreen(route, animate = true) {
   const screen = SCREENS.find((s) => s.id === route.screen) || SCREENS[0];
+  // Coming back to the app from the background: it appears exactly as it was, with no entrance animation.
+  if (firstDraw) { firstDraw = false; if (LAUNCH === "resume") animate = false; }
+  // More always opens on its main list when you come back to it from another tab.
+  if (animate && shownScreen === "more" && screen.id !== "more") resetMore();
+  shownScreen = screen.id;
   renderNav(screen.id);
   if (animate) {
     view.classList.remove("view-enter");
@@ -133,8 +140,11 @@ startTextFieldGuard();
 onRouteChange(renderScreen);
 initRouter();
 
+// Where you were scrolled to (the screen is already drawn at this point).
+{ const y = takeScroll(); if (y) window.scrollTo(0, y); }
+
 // Put back what was open: a note, or a half-filled form.
-setTimeout(() => {
+function restoreWhereLeft() {
   try {
     if (quickAdd) {
       if (quickAdd === "task") openTaskComposer();
@@ -145,7 +155,12 @@ setTimeout(() => {
     }
     if (savedNote && savedNote.id) {
       const note = store.getNotes().find((n) => n.id === savedNote.id);
-      if (note) { openNotePage(note); return; }
+      if (note) {
+        openNotePage(note);
+        const sc = document.getElementById("np-scroll");
+        if (sc && savedNote.sc) sc.scrollTop = savedNote.sc;
+        return;
+      }
     }
     const draft = takeDraft();
     if (!draft) return;
@@ -159,13 +174,14 @@ setTimeout(() => {
     else return;
     applyDraft(draft);
   } catch (e) { console.error("DayFlow restore error:", e); }
-}, 350);
+}
 
 // First screen is drawn: let the loading screen fade away.
 {
   const splash = document.getElementById("splash");
   if (splash) {
-    requestAnimationFrame(() => {
+    if (LAUNCH === "resume") splash.remove();
+    else requestAnimationFrame(() => {
       splash.classList.add("splash-done");
       setTimeout(() => splash.remove(), 450);
     });
@@ -208,3 +224,6 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+
+// Put back what was open (a note or a half-filled form) now, before the first frame, not after a delay.
+restoreWhereLeft();

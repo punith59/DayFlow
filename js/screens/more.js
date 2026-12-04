@@ -1,4 +1,5 @@
 import { store } from "../store.js";
+import { innerView } from "../nav.js";
 import { renderTimeBlocksManager } from "./timeBlocks.js";
 import { renderPalette } from "./palette.js";
 import { renderBackup } from "./backup.js";
@@ -44,8 +45,12 @@ async function installApp() {
   document.getElementById("inst-ok").addEventListener("click", closeSheet);
 }
 
+/** Coming back to More from another tab always shows the main list. */
+export function resetMore() { moreView = "home"; }
+
 export function renderMore(container) {
-  const back = () => { moreView = "home"; renderMore(container); };
+  const back = () => { moreView = "home"; renderMore(container); window.scrollTo(0, 0); };
+  innerView(moreView !== "home", back); // the phone's back gesture leaves the open section
   if (moreView === "blocks") { renderTimeBlocksManager(container, back); return; }
   if (moreView === "palette") { renderPalette(container, back); return; }
   if (moreView === "backup") { renderBackup(container, back); return; }

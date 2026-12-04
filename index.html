@@ -6,6 +6,19 @@
 <title>DayFlow</title>
 <meta name="description" content="A calm, personal day planner." />
 <meta name="theme-color" content="#050F14" />
+<script>
+  // Fresh = just opened (first open, or opened again after being cleared from recent apps). Resume = the phone reloaded
+  // the app from the background. Everything below (splash, restoring where you left off) follows this one answer.
+  (function () {
+    var fresh = true;
+    try {
+      var nav = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+      if (sessionStorage.getItem("dfalive") === "1" || document.wasDiscarded === true || nav.type === "reload" || nav.type === "back_forward") fresh = false;
+      sessionStorage.setItem("dfalive", "1");
+    } catch (e) { /* no storage: treat as fresh */ }
+    document.documentElement.setAttribute("data-launch", fresh ? "fresh" : "resume");
+  })();
+</script>
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
